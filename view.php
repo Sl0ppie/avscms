@@ -8,21 +8,22 @@ require 'include/function_thumbs.php';
 if (isset($_GET['VID']) && $_GET['VID'] != '') {
 	$vid = intval($_GET['VID']);
 } else {
-	die();
+	SiteCanonical::missing();
 }
 
 $video_root = '';
 
-$sql = "SELECT * from video WHERE VID = " .$conn->qStr($vid). " LIMIT 1";
+$sql = "SELECT * from video WHERE active='1' AND VID = " .$conn->qStr($vid). " LIMIT 1";
 $rs = $conn->execute($sql);
 
 if ( $conn->Affected_Rows() == 1 ) {
 	$video = $rs->getrows();
 	$video = $video[0];
 } else {
-	die();
+	SiteCanonical::missing();
 }
 
+SiteCanonical::video($video, $conn);
 if ($video['embed_code'] == '') {
 	$length = 8;
 	$mykey = substr(str_shuffle("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, $length);
@@ -76,7 +77,7 @@ if ($video['embed_code'] == '') {
 		$device = 'd';
 	}
 
-	$sql = "SELECT channel FROM video WHERE VID = '". $vid ."' LIMIT 1";
+	$sql = "SELECT channel FROM video WHERE active='1' AND VID = '". $vid ."' LIMIT 1";
 	$rs = $conn->execute($sql);
 	$category = $rs->fields['channel'];
 
@@ -104,7 +105,7 @@ if ($video['embed_code'] == '') {
 	//---- VJS END
 }
 
-$sql        = "UPDATE video SET viewnumber = viewnumber+1, viewtime='" .date('Y-m-d H:i:s'). "' WHERE VID = " .$video['VID']. " LIMIT 1";
+$sql        = "UPDATE video SET viewnumber = viewnumber+1, viewtime='" .date('Y-m-d H:i:s'). "' WHERE active='1' AND VID = " .$video['VID']. " LIMIT 1";
 $conn->execute($sql);
 
 $smarty->assign('video', $video);

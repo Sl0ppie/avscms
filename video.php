@@ -12,9 +12,14 @@ if ( $config['video_view'] == 'registered' ) {
     Auth::check_();
 }
 
-$vid = get_request_arg('video');
+$watchPath = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
+$vid = preg_match('~^/video/([0-9]+)(?:/|$)~', $watchPath, $match) ? (int)$match[1] : 0;
+if ($vid >= 1000000000) {
+    $map = json_decode(file_get_contents('/home/dogporn/conf/map.json'), true);
+    $vid = intval($map[$vid] ?? 0);
+}
 if ( !$vid ) {
-    VRedirect::go($config['BASE_URL']. '/notfound/video_missing');
+    SiteCanonical::missing();
 }
 
 
@@ -23,10 +28,11 @@ $sql        = "SELECT v.*, u.username, u.photo, u.gender, u.fname
                FROM video AS v, signup AS u WHERE v.VID = " .$vid. " AND v.UID = u.UID" .$active. " LIMIT 1";
 $rs         = $conn->execute($sql);
 if ( $conn->Affected_Rows() != 1 ) {
-    VRedirect::go($config['BASE_URL']. '/notfound/video_missing');
+    SiteCanonical::missing();
 }
 
 
+SiteCanonical::video($rs->fields, $conn, true);
 $video_width  = $rs->fields['width_sd'];
 $video_height = $rs->fields['height_sd'];
 $video_root   = '';
@@ -144,7 +150,7 @@ $video['keyword']   = explode(',', $video['keyword']);
 foreach ($video['keyword'] as $key => $tag) {
 	$video['keyword'][$key] = trim($tag);
 }
-$uid                = ( isset($_SESSION['uid']) ) ? intval($_SESSION['uid']) : NULL;
+$uid                = ( isset($_SESSION['uid']) ) ? intval($_SESSION['uid']) : 0;
 $is_friend          = true;
 if ( $video['type'] == 'private' && $uid != $video['UID'] ) {
     $sql = "SELECT FID FROM friends

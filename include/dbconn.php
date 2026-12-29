@@ -6,5 +6,5 @@ if ( !$conn->Connect($config['db_host'], $config['db_user'], $config['db_pass'],
     echo 'Could not connect to mysql! Please check your database settings!';
     die();
 }
-$conn->execute("SET NAMES 'utf8'");
+$conn->execute("SET NAMES 'utf8mb4'");
 ?>

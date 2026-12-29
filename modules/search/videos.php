@@ -7,8 +7,7 @@ if ( $config['video_module'] == '0' ) {
 
 $slug = get_request_arg($search_query, 'STRING');
 if ($slug != '') {
-	$sql            = "SELECT CHID FROM channel WHERE slug = '".$slug."' LIMIT 1";
-	$rs             = $conn->execute($sql);
+	$rs = $conn->execute('SELECT CHID FROM channel WHERE slug = ? LIMIT 1', [$slug]);
 	if ($conn->Affected_Rows()) {
 		$cat_id         = $rs->fields['CHID'];
 	}
@@ -43,8 +42,8 @@ if ( $type == 'featured' ) {
 }
 
 if ( $quality == 'hd' ) {
-    $sql_add        = " AND hd = '1'";
-    $sql_add_count  = " AND hd = '1'";
+    $sql_add        .= " AND hd = '1'";
+    $sql_add_count  .= " AND hd = '1'";
 }
 
 if ( $category ) {
@@ -84,13 +83,17 @@ switch ( $timeframe ) {
         break;
 }
 
-if ( $search_query ) {	
-    $sql_add        .= " AND ( title LIKE '%" .trim($conn->qStr($search_query_f), "'"). "%' OR keyword LIKE '%" .trim($conn->qStr($search_query_f), "'"). "%' )";
-    $sql_add_count  .= " AND ( title LIKE '%" .trim($conn->qStr($search_query_f), "'"). "%' OR keyword LIKE '%" .trim($conn->qStr($search_query_f), "'"). "%' )";
+$args = [];
+if ($search_query !== null && $search_query !== '') {
+    $term = trim($search_query_f);
+    if (mb_strlen($term) > 160) { http_response_code(400); exit; }
+    $condition = " AND (LOCATE(?, title)>0 OR LOCATE(?, keyword)>0)";
+    $args = [$term,$term];
+    $sql_add .= $condition;
+    $sql_add_count .= $condition;
 }
-
 switch ( $order ) {
-    case 'br':
+    case 'bw':
         $sql_add .= " ORDER BY viewtime DESC";
         break;
     case 'mr':
@@ -114,12 +117,12 @@ switch ( $order ) {
 }
 
 $sql            = "SELECT count(VID) AS total_videos FROM video WHERE active = '1'". $sql_add_count;
-$rsc            = $conn->execute($sql);
+$rsc            = $conn->execute($sql, $args ?: false);
 $total          = $rsc->fields['total_videos'];
 $pagination     = new Pagination($config['videos_per_page']);
 $limit          = $pagination->getLimit($total);
 $sql            = "SELECT * FROM video WHERE active = '1'". $sql_add. " LIMIT " .$limit;
-$rs             = $conn->execute($sql);
+$rs             = $conn->execute($sql, $args ?: false);
 $videos         = $rs->getrows();
 
 if ($slug) {
@@ -173,8 +176,7 @@ function suggestionValidate ($string) {
   return true;
 }
 
-$sql = "SELECT `expression` FROM `suggestion` WHERE concat(' ', `expression`, ' ') LIKE '% " .trim($conn->qStr($search_query_f), "'"). " %' AND `expression` != ".$conn->qStr($search_query_f)." ORDER BY `total` DESC LIMIT 16";
-$rs = $conn->execute($sql);
+$rs = $conn->execute("SELECT expression FROM suggestion WHERE LOCATE(?,expression)>0 AND expression != ? ORDER BY total DESC LIMIT 16", [$search_query_f,$search_query_f]);
 $related_searches = $rs->getrows();
 foreach ($related_searches as $k => $v) {
 	$v['expression'] = strtolower($v['expression']);

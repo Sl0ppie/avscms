@@ -6,7 +6,7 @@ function insert_time_range( $options )
 	global $lang;
 
     $range          = NULL;
-    $time           = $options['time'];
+    $time           = (int) $options['time'];
     $current_time   = time();    
     $interval       = $current_time-$time;
 	if ( $interval > 0 ) {

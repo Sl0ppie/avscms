@@ -10,3 +10,7 @@ Disallow: /templates/
 Disallow: /scripts/
 Disallow: /addons/
 Disallow: /community/
+Disallow: /search/
+Disallow: /user/
+
+Sitemap: https://realdogporn.com/sitemap.xml

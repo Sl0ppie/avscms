@@ -13,7 +13,7 @@ $search_query       = get_request_arg($search_type, 'STRING');
 
 
 
-$search_types       = array('videos', 'photos', 'users', 'tags');
+$search_types       = array('videos', 'tags');
 if ( !in_array($search_type, $search_types) ) {
     VRedirect::go($config['BASE_URL']. '/notfound/invalid_search_type');
 }

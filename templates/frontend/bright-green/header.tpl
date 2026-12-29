@@ -5,6 +5,7 @@
 {else}
 	<head>
 {/if}
+    {site_canonical}
 	{if $view}
 		{assign var='vtags' value=$video.keyword}
 	

@@ -3,6 +3,7 @@ define('_VALID', true);
 define('_ADMIN', true);
 require 'include/config.php';
 require 'include/function_admin.php';
+require_once 'include/smarty/libs/plugins/modifier.clean.php';
 
 header("Content-type: text/xml"); 
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">'; 
@@ -21,10 +22,14 @@ foreach ($videos as $video) {
 	$duration    = round($video['duration']);
 	if ($description == '') {
 		$description = strip_tags($title);
-	}	
+	}
+	$slug = smarty_modifier_clean($video['title']);
+	if ($slug === '') {
+		$slug = 'video';
+	}
 ?>
 <url>
-    <loc><?php echo $config['BASE_URL'] ?>/video/<?php echo $VID; ?>/<?php echo toAscii($title); ?></loc>
+    <loc><?php echo htmlspecialchars($config['BASE_URL'] . '/video/' . $VID . '/' . rawurlencode($slug), ENT_XML1 | ENT_QUOTES, 'UTF-8'); ?></loc>
     <video:video> 
     <video:thumbnail_loc><?php echo $thumbnail ?></video:thumbnail_loc>
     <video:title><?php echo $title ?></video:title>
