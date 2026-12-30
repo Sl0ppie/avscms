@@ -66,9 +66,20 @@ function renditions($v){
 }
 function probe($url,$video=true){
  if(defined('VI_FIXTURE') && PHP_SAPI==='cli' && str_starts_with($url,'https://fixture.invalid/'))return;
- $p=proc_open(['/usr/bin/curl','-q','--proto','=https','--noproxy','*','--silent','--max-time','7','--connect-timeout','3','--max-filesize','16384','-r','0-1023','-o','/dev/null','-w','%{http_code} %{content_type} %{size_download}',$url],[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes);
- $s=stream_get_contents($pipes[1]);fclose($pipes[1]);
- need(proc_close($p)===0 && preg_match($video?'~^206 (video/|application/octet-stream)~':'~^20[06] image/~',$s) && !str_ends_with($s,' 0'),'Remote file unavailable or range unsupported');
+ $pattern=$video?'~^206 (video/|application/octet-stream)~':'~^20[06] image/~';
+ $last='no response';
+ for($try=1;$try<=3;$try++){
+  $cmd=['/usr/bin/curl','-q','--proto','=https','--noproxy','*','--silent','--max-time','15','--connect-timeout','5'];
+  if($video){$cmd[]='--max-filesize';$cmd[]='16384';}
+  array_push($cmd,'-r','0-1023','-o','/dev/null','-w','%{http_code} %{content_type} %{size_download}',$url);
+  $p=proc_open($cmd,[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes);
+  $s=trim((string)stream_get_contents($pipes[1]));fclose($pipes[1]);
+  $rc=proc_close($p);
+  $last='curl_rc='.$rc.' result=['.$s.']';
+  if($rc===0 && preg_match($pattern,$s) && !str_ends_with($s,' 0'))return;
+  if($try<3)usleep(250000);
+ }
+ throw new Issue('Remote file unavailable or range unsupported ('.$last.'; '.$url.')');
 }
 function verifyFiles($s,$v){
  $c=unpacked($s['config']);
