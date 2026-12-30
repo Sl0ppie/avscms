@@ -15,7 +15,7 @@ if ( $config['video_view'] == 'registered' ) {
 $watchPath = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
 $vid = preg_match('~^/video/([0-9]+)(?:/|$)~', $watchPath, $match) ? (int)$match[1] : 0;
 if ($vid >= 1000000000) {
-    $map = json_decode(file_get_contents('/home/dogporn/conf/map.json'), true);
+    $map = json_decode(file_get_contents('/home/horsefucking/conf/map.json'), true);
     $vid = intval($map[$vid] ?? 0);
 }
 if ( !$vid ) {
